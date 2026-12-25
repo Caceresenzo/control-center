@@ -84,3 +84,7 @@ except cleaning memory.
 - *Disk* counts everything programs read and write, including from and to the cache.
 - *Network* needs administrator rights, and leaves out traffic staying on this computer.
 - Processes living less than 2 seconds can be missed by the history.
+
+## License
+
+[MIT](LICENSE)
