@@ -17,6 +17,8 @@ use crate::platform::wide;
 const CONTAINER_CLASS: &str = "ControlCenterWindow";
 /// Windows drawn by their handler.
 const CANVAS_CLASS: &str = "ControlCenterCanvas";
+/// Number of the icon embedded by `build.rs`.
+const APP_ICON: usize = 1;
 /// Windows have at most one.
 const TIMER: usize = 1;
 
@@ -122,6 +124,7 @@ fn register_class(name: &str, style: WNDCLASS_STYLES, procedure: event::Procedur
         class.style = style;
         class.lpfnWndProc = Some(procedure);
         class.hInstance = GetModuleHandleW(std::ptr::null());
+        class.hIcon = LoadIconW(class.hInstance, APP_ICON as *const u16);
         class.hCursor = LoadCursorW(std::ptr::null_mut(), IDC_ARROW);
         class.lpszClassName = name.as_ptr();
         // Fails harmlessly when the class already exists.
