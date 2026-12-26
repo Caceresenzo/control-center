@@ -36,10 +36,19 @@ pub fn darkness(unix: i64, location: Location) -> f64 {
 
 /// Next sunrise after `now`, to the minute. `None` when there is none within two days (polar regions).
 pub fn next_sunrise(now: i64, location: Location) -> Option<i64> {
-    let is_up = |time: &i64| elevation(*time, location) >= HORIZON;
+    next_change(now, |time| elevation(time, location) >= HORIZON)
+}
+
+/// Next sunset after `now`, like `next_sunrise`.
+pub fn next_sunset(now: i64, location: Location) -> Option<i64> {
+    next_change(now, |time| elevation(time, location) < HORIZON)
+}
+
+/// First minute at which `condition` becomes true.
+fn next_change(now: i64, condition: impl Fn(i64) -> bool) -> Option<i64> {
     let mut times = (now..now + 2 * DAY).step_by(60);
-    times.find(|time| !is_up(time))?;
-    times.find(is_up)
+    times.find(|&time| !condition(time))?;
+    times.find(|&time| condition(time))
 }
 
 #[cfg(test)]
@@ -56,6 +65,7 @@ mod tests {
         let sunrise = next_sunrise(SOLSTICE, GREENWICH).unwrap();
         assert!((sunrise - (SOLSTICE + 3 * 3600 + 43 * 60)).abs() <= 180);
         let sunset = SOLSTICE + 20 * 3600 + 21 * 60;
+        assert!((next_sunset(SOLSTICE, GREENWICH).unwrap() - sunset).abs() <= 180);
         assert_eq!(darkness(sunset - 180, GREENWICH), 0.0);
         assert!(darkness(sunset + 180, GREENWICH) > 0.0);
     }

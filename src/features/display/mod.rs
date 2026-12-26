@@ -106,6 +106,23 @@ impl Display {
         sun::next_sunrise(now, self.location).unwrap_or(now + 12 * 3600)
     }
 
+    /// What the screen does at `now`, and until when. `None` if there is nothing to tell.
+    fn status(&self, now: i64) -> Option<String> {
+        if self.night_tint(1.0) == Tint::NEUTRAL {
+            return None;
+        }
+        let (text, time) = if self.is_watching {
+            return Some("Normal colors while watching".into());
+        } else if now < self.paused_until {
+            ("Normal colors until", self.paused_until)
+        } else if sun::darkness(now, self.location) > 0.0 {
+            ("Night colors until", sun::next_sunrise(now, self.location)?)
+        } else {
+            ("Night colors from", sun::next_sunset(now, self.location)?)
+        };
+        Some(format!("{text} {}", clock::local_time(time)))
+    }
+
     /// Warmth and brightness chosen in the settings window.
     fn read(&self, values: &Values) -> (u32, u32) {
         let value = |key, (first, step): (u32, u32), current| {
@@ -214,6 +231,10 @@ impl Feature for Display {
         self.update();
     }
 
+    fn tray_status(&self) -> Option<String> {
+        self.status(clock::unix_now())
+    }
+
     fn menu(&mut self) -> Vec<MenuItem> {
         let sunrise = if self.is_paused() { self.paused_until } else { self.next_sunrise() };
         let label = format!("Disable until sunrise\t{}", clock::local_time(sunrise));
@@ -254,6 +275,24 @@ mod tests {
         assert_ne!(display.target(), Tint::NEUTRAL);
         display.is_watching = true;
         assert_eq!(display.target(), Tint::NEUTRAL);
+    }
+
+    #[test]
+    fn tells_when_colors_change() {
+        // 2024-06-20 00:00 UTC in Greenwich.
+        const MIDNIGHT: i64 = 1_718_841_600;
+        const NOON: i64 = MIDNIGHT + 12 * 3600;
+        let location = Location { latitude: 51.4769, longitude: 0.0 };
+        let mut display = Display { location, ..Display::default() };
+        let starts_with = |status: Option<String>, text: &str| status.unwrap().starts_with(text);
+        assert!(starts_with(display.status(MIDNIGHT), "Night colors until "));
+        assert!(starts_with(display.status(NOON), "Night colors from "));
+        display.paused_until = NOON;
+        assert!(starts_with(display.status(MIDNIGHT), "Normal colors until "));
+        display.is_watching = true;
+        assert_eq!(display.status(MIDNIGHT).unwrap(), "Normal colors while watching");
+        display.kelvin = NEUTRAL_KELVIN;
+        assert_eq!(display.status(MIDNIGHT), None);
     }
 
     #[test]

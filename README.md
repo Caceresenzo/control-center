@@ -7,7 +7,7 @@ The icon shows the **committed** memory in percent, in orange from 70% and in re
 
 | Section | What it does |
 |---|---|
-| Screen | Warms and dims the screen from sunset to sunrise, as chosen in the settings. *Disable until sunrise* pauses it. |
+| Screen | Warms and dims the screen from sunset to sunrise, as chosen in the settings. *Disable until sunrise* pauses it. The tooltip of the icon tells when the colors change next. |
 | Fans | Temperatures, speeds, and the Quiet / Power Saving / Performance / Entertainment modes. |
 | Memory | Committed and physical usage. *Clean memory*, or a middle click on the icon, empties every list Mem Reduct does. |
 | Fix leaks | Restarts Explorer, DWM or both, showing what they use. *Unfreeze Chromium windows* repairs Chrome, VS Code... when they stop redrawing after a DWM restart (also done automatically). |
