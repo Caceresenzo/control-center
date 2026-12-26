@@ -236,9 +236,9 @@ impl Feature for Display {
     }
 
     fn menu(&mut self) -> Vec<MenuItem> {
-        let sunrise = if self.is_paused() { self.paused_until } else { self.next_sunrise() };
-        let label = format!("Disable until sunrise\t{}", clock::local_time(sunrise));
-        let mut items = vec![MenuItem::Action { id: TOGGLE_PAUSE, label, checked: self.is_paused() }];
+        let mut items: Vec<MenuItem> = self.status(clock::unix_now()).map(MenuItem::Info).into_iter().collect();
+        let label = "Disable until sunrise".into();
+        items.push(MenuItem::Action { id: TOGGLE_PAUSE, label, checked: self.is_paused() });
         if tint::is_limited(self.night_tint(1.0)) {
             items.push(MenuItem::action(UNLOCK, "Windows limits the night settings: unlock..."));
         }
