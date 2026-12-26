@@ -24,6 +24,10 @@ pub enum Mode {
 impl Mode {
     pub const ALL: [Self; 4] = [Self::Quiet, Self::PowerSaving, Self::Performance, Self::Entertainment];
 
+    pub fn from_number(number: u8) -> Option<Self> {
+        Self::ALL.into_iter().find(|&mode| mode as u8 == number)
+    }
+
     pub fn label(self) -> &'static str {
         match self {
             Self::Quiet => "Quiet",
@@ -69,8 +73,7 @@ impl Driver {
     }
 
     pub fn saved_mode(&self) -> Option<Mode> {
-        let saved = self.0.load(SAVED_POWER_MODE);
-        Mode::ALL.into_iter().find(|&mode| mode as u8 == saved)
+        Mode::from_number(self.0.load(SAVED_POWER_MODE))
     }
 
     /// Switches mode and remembers it, exactly like Clevo's tray menu.

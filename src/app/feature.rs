@@ -71,6 +71,8 @@ pub trait Feature {
     fn system_event(&mut self, _cx: &Cx, _event: SystemEvent) {}
     /// A program came to the foreground for the first time since it started.
     fn program_opened(&mut self, _cx: &Cx, _path: &str) {}
+    /// The user starts or stops watching something. Also called after `start` if they still are.
+    fn watching_changed(&mut self, _cx: &Cx, _is_watching: bool) {}
     /// A job started with `Cx::spawn` ended.
     fn job_done(&mut self, _cx: &Cx, _result: JobResult) {}
 
@@ -142,6 +144,11 @@ impl Cx<'_> {
     /// Shows a desktop notification.
     pub fn notify(&self, text: &str) {
         self.host.notify(text);
+    }
+
+    /// Calls `Feature::watching_changed` on every feature, once this one returns.
+    pub fn set_watching(&self, is_watching: bool) {
+        self.host.set_watching(is_watching);
     }
 
     /// Runs `job` on another thread, then calls `Feature::job_done` on the UI thread.

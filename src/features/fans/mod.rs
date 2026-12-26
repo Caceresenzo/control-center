@@ -10,6 +10,9 @@ use crate::app::{Control, Cx, Feature, MenuItem, ProgramRow, RowValue, Setting, 
 use crate::platform::programs;
 
 const PROGRAMS: &str = "programs";
+/// Mode to go back to once the user stops watching something. Empty the rest of the time.
+const MODE_BEFORE_WATCHING: &str = "mode_before_watching";
+const WATCHING_MODE: Mode = Mode::Quiet;
 
 #[derive(Default)]
 pub struct Fans {
@@ -78,6 +81,27 @@ impl Feature for Fans {
         }
     }
 
+    fn watching_changed(&mut self, cx: &Cx, is_watching: bool) {
+        let driver = match Driver::open() {
+            Ok(driver) => driver,
+            Err(error) => return cx.notify(&error),
+        };
+        let (current, before) = (driver.saved_mode(), cx.get(MODE_BEFORE_WATCHING).and_then(Mode::from_number));
+        if is_watching {
+            // Already known if the app restarted meanwhile.
+            if let Some(current) = current.filter(|_| before.is_none()) {
+                cx.set(MODE_BEFORE_WATCHING, current as u8);
+                driver.change_mode(WATCHING_MODE);
+            }
+        } else {
+            cx.set(MODE_BEFORE_WATCHING, "");
+            // Unless another mode was chosen meanwhile, by the user or for a program.
+            if let Some(before) = before.filter(|_| current == Some(WATCHING_MODE)) {
+                driver.change_mode(before);
+            }
+        }
+    }
+
     fn tick(&mut self, _cx: &Cx) {
         // Not in `start`, to show the tray icon sooner.
         if !self.restored {
@@ -112,7 +136,7 @@ impl Feature for Fans {
     }
 
     fn command(&mut self, cx: &Cx, id: u8) {
-        let Some(mode) = Mode::ALL.into_iter().find(|&mode| mode as u8 == id) else { return };
+        let Some(mode) = Mode::from_number(id) else { return };
         match Driver::open() {
             Ok(driver) => driver.change_mode(mode),
             Err(error) => cx.notify(&error),

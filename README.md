@@ -7,11 +7,12 @@ The icon shows the **committed** memory in percent, in orange from 70% and in re
 
 | Section | What it does |
 |---|---|
-| Screen | Warms and dims the screen from sunset to sunrise, as chosen in the settings. *Disable until sunrise* for movies. |
+| Screen | Warms and dims the screen from sunset to sunrise, as chosen in the settings. *Disable until sunrise* pauses it. |
 | Fans | Temperatures, speeds, and the Quiet / Power Saving / Performance / Entertainment modes. |
 | Memory | Committed and physical usage. *Clean memory*, or a middle click on the icon, empties every list Mem Reduct does. |
 | Fix leaks | Restarts Explorer, DWM or both, showing what they use. *Unfreeze Chromium windows* repairs Chrome, VS Code... when they stop redrawing after a DWM restart (also done automatically). |
 | Automatic changes | In the settings: fan mode by program, and programs to end when others open, such as launchers. |
+| Watch Content Mode | For movies and videos: *Quiet* fans and normal screen colors, until turned off. The previous fan mode then comes back. |
 | Hibernate | After a confirmation: fixes leaks, cleans memory, then hibernates. |
 | Process history | What every process used over 5 minutes, even ended ones. Also on left click. See below. |
 

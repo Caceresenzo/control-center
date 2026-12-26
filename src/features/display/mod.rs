@@ -44,6 +44,8 @@ pub struct Display {
     brightness: u32,
     /// Dimming is off until this time (Unix seconds).
     paused_until: i64,
+    /// Dimming is also off while the user watches something.
+    is_watching: bool,
     /// Shown while the user changes the settings, whatever the time.
     preview: Option<Tint>,
     applied: Tint,
@@ -57,6 +59,7 @@ impl Default for Display {
             kelvin: 3400,
             brightness: 100,
             paused_until: 0,
+            is_watching: false,
             preview: None,
             applied: Tint::NEUTRAL,
             applied_at: None,
@@ -79,7 +82,7 @@ impl Display {
     fn target(&self) -> Tint {
         if let Some(preview) = self.preview {
             preview
-        } else if self.is_paused() {
+        } else if self.is_paused() || self.is_watching {
             Tint::NEUTRAL
         } else {
             self.night_tint(sun::darkness(clock::unix_now(), self.location))
@@ -200,6 +203,11 @@ impl Feature for Display {
         self.update();
     }
 
+    fn watching_changed(&mut self, _cx: &Cx, is_watching: bool) {
+        self.is_watching = is_watching;
+        self.update();
+    }
+
     fn system_event(&mut self, _cx: &Cx, _event: SystemEvent) {
         // Both events reset the ramps to neutral.
         self.applied = Tint::NEUTRAL;
@@ -236,6 +244,17 @@ impl Feature for Display {
 mod tests {
     use super::*;
     use crate::app::Value;
+
+    #[test]
+    fn colors_are_normal_while_watching() {
+        // Somewhere it is midnight.
+        let longitude = (43_200 - clock::unix_now() % 86_400) as f64 / 240.0 - 180.0;
+        let location = Location { latitude: 0.0, longitude };
+        let mut display = Display { location, kelvin: 2700, ..Display::default() };
+        assert_ne!(display.target(), Tint::NEUTRAL);
+        display.is_watching = true;
+        assert_eq!(display.target(), Tint::NEUTRAL);
+    }
 
     #[test]
     fn sliders_read_back_what_they_show() {

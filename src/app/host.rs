@@ -1,6 +1,6 @@
 //! Owns the features and drives them for the app's lifetime, from a hidden window.
 
-use std::cell::RefCell;
+use std::cell::{Cell, RefCell};
 use std::rc::{Rc, Weak};
 use std::sync::mpsc::{self, Receiver, Sender};
 
@@ -26,6 +26,8 @@ pub struct Host {
     tray: RefCell<Tray>,
     settings: RefCell<Option<SettingsWindow>>,
     foreground: RefCell<Watcher>,
+    /// What features must be told, once none is borrowed.
+    new_watching: Cell<Option<bool>>,
     finished_jobs: Receiver<FinishedJob>,
     /// Copied to each job.
     job_sender: Sender<FinishedJob>,
@@ -43,6 +45,7 @@ pub fn run() {
         cx.section.migrate(feature.migrations());
         feature.start(cx);
     });
+    host.tell_watching();
     host.update_tray();
     host.window.attach(host.clone());
     host.window.start_timer(TICK_SECONDS * 1000);
@@ -59,6 +62,7 @@ impl Host {
             tray: RefCell::new(Tray::new(window)),
             settings: RefCell::default(),
             foreground: RefCell::default(),
+            new_watching: Cell::default(),
             finished_jobs,
             job_sender,
         })
@@ -91,6 +95,16 @@ impl Host {
             self.for_each(|feature, cx| feature.program_opened(cx, &path));
         }
         self.update_tray();
+    }
+
+    pub(super) fn set_watching(&self, is_watching: bool) {
+        self.new_watching.set(Some(is_watching));
+    }
+
+    fn tell_watching(&self) {
+        if let Some(is_watching) = self.new_watching.take() {
+            self.for_each(|feature, cx| feature.watching_changed(cx, is_watching));
+        }
     }
 
     fn stop(&self) {
@@ -153,6 +167,7 @@ impl Host {
         match tray::popup_menu(self.window, &sections) {
             Choice::Command { feature, id } => {
                 self.with_feature(feature, |feature, cx| feature.command(cx, id));
+                self.tell_watching();
                 self.update_tray();
             }
             Choice::Settings => self.open_settings(),
