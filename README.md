@@ -12,7 +12,7 @@ The icon shows the **committed** memory in percent, in orange from 70% and in re
 | Memory | Committed and physical usage. *Clean memory*, or a middle click on the icon, empties every list Mem Reduct does. |
 | Fix leaks | Restarts Explorer, DWM or both, showing what they use. *Unfreeze Chromium windows* repairs Chrome, VS Code... when they stop redrawing after a DWM restart (also done automatically). Programs that stay empty after it, such as WhatsApp, are closed and opened again: see the settings. |
 | Automatic changes | In the settings: fan mode by program, and programs to end when others open, such as launchers. |
-| Watch Content Mode | For movies and videos: *Quiet* fans and normal screen colors, until turned off. The previous fan mode then comes back. |
+| Watch Content Mode | For movies and videos: *Quiet* fans and normal screen colors, until turned off or the computer wakes up from sleep. The previous fan mode then comes back. |
 | Hibernate | After a confirmation: fixes leaks, cleans memory, then hibernates. |
 | Process history | What every process used over 5 minutes, even ended ones. Also on left click. See below. |
 

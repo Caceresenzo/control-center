@@ -87,6 +87,7 @@ impl Host {
 
     fn system_event(&self, event: SystemEvent) {
         self.for_each(|feature, cx| feature.system_event(cx, event));
+        self.tell_watching();
     }
 
     fn tick(&self) {
