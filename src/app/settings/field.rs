@@ -9,10 +9,10 @@ use crate::ui::{Area, Control, Font, Label, Notification, ProgramList, ProgramTa
 const LINE_HEIGHT: i32 = 20;
 const HELP_HEIGHT: i32 = 52;
 const SLIDER_HEIGHT: i32 = 32;
-const TEXT_HEIGHT: i32 = 150;
+const TEXT_HEIGHT: i32 = 60;
 /// When there is a list of programs below.
-const SHORT_TEXT_HEIGHT: i32 = 84;
-const PREVIEW_HEIGHT: i32 = 138;
+const PREVIEWED_TEXT_HEIGHT: i32 = 84;
+const PREVIEW_HEIGHT: i32 = 96;
 const PROGRAMS_HEIGHT: i32 = 240;
 
 enum Input {
@@ -148,7 +148,7 @@ impl Field {
             }
             Input::Lines { text, preview: None } => place_first(text, rest, TEXT_HEIGHT, 8),
             Input::Lines { text, preview: Some((list, _)) } => {
-                let rest = place_first(text, rest, SHORT_TEXT_HEIGHT, 8);
+                let rest = place_first(text, rest, PREVIEWED_TEXT_HEIGHT, 8);
                 place_first(list, rest, PREVIEW_HEIGHT, 8)
             }
             Input::Programs(table) => place_first(table, rest, PROGRAMS_HEIGHT, 8),

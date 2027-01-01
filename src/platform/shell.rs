@@ -84,6 +84,13 @@ fn taskbar() -> HWND {
     unsafe { FindWindowW(wide("Shell_TrayWnd").as_ptr(), std::ptr::null()) }
 }
 
+/// Opens a program, by its path or as `shell:AppsFolder\<identifier>`, with the rights of the user
+/// rather than those of this program: the running Explorer does it.
+pub fn open(target: &str) -> Result<(), String> {
+    let started = std::process::Command::new("explorer.exe").arg(target).spawn();
+    started.map(drop).map_err(|error| format!("Could not open {target}: {error}"))
+}
+
 /// Opens the folder of a file, with the file selected.
 pub fn open_location(path: &str) {
     let (program, parameters) = (wide("explorer.exe"), wide(&format!("/select,\"{path}\"")));

@@ -2,7 +2,10 @@
 
 use std::ffi::c_void;
 
-use windows_sys::Win32::Foundation::{GetLastError, ERROR_INVALID_PARAMETER, FILETIME, HANDLE, UNICODE_STRING};
+use windows_sys::Win32::Foundation::{
+    GetLastError, ERROR_INVALID_PARAMETER, ERROR_SUCCESS, FILETIME, HANDLE, UNICODE_STRING,
+};
+use windows_sys::Win32::Storage::Packaging::Appx::GetApplicationUserModelId;
 use windows_sys::Win32::System::RemoteDesktop::ProcessIdToSessionId;
 use windows_sys::Win32::System::Threading::{
     GetProcessTimes, IsProcessCritical, OpenProcess, QueryFullProcessImageNameW, TerminateProcess,
@@ -170,6 +173,16 @@ impl Details {
 
 fn open(pid: u32, access: PROCESS_ACCESS_RIGHTS) -> Option<Handle> {
     unsafe { Handle::new(OpenProcess(access, 0, pid)) }
+}
+
+/// Identifier of the Store app a process belongs to, if any.
+pub fn store_app(pid: u32) -> Option<String> {
+    let process = open(pid, PROCESS_QUERY_LIMITED_INFORMATION)?;
+    let mut buffer = [0u16; 256];
+    let mut length = buffer.len() as u32;
+    let status = unsafe { GetApplicationUserModelId(process.raw(), &mut length, buffer.as_mut_ptr()) };
+    // The length includes the final NUL.
+    (status == ERROR_SUCCESS).then(|| String::from_utf16_lossy(&buffer[..length as usize - 1]))
 }
 
 fn read_path(process: &Handle) -> Option<String> {

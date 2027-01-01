@@ -19,7 +19,7 @@ const REFRESH_MS: u32 = 2000;
 const MARGIN: i32 = 16;
 const TREE_WIDTH: i32 = 150;
 const PAGE_WIDTH: i32 = 460;
-const PAGE_HEIGHT: i32 = 330;
+const PAGE_HEIGHT: i32 = 425;
 const BUTTONS_WIDTH: i32 = 200;
 const BUTTON_HEIGHT: i32 = 28;
 

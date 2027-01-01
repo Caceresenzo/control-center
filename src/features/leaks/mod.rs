@@ -1,5 +1,6 @@
 //! Restarts Windows components whose memory keeps growing: Explorer and the window manager (DWM).
 
+mod apps;
 mod dwm;
 mod explorer;
 mod helpers;
@@ -34,21 +35,31 @@ impl Feature for Leaks {
     }
 
     fn settings(&self) -> Vec<Setting> {
-        vec![Setting {
-            key: helpers::SETTING,
-            label: "Processes to end after restarting DWM",
-            help: "One per line: a program (name.exe), an argument of its command line, or both. \
-                   --type=gpu-process is the part of Chromium programs that can freeze; they start it again.",
-            control: Control::Lines {
-                lines: helpers::patterns(),
-                preview: Some(ProgramPreview { title: "Would be ended now", find: helpers::programs }),
+        vec![
+            Setting {
+                key: helpers::SETTING,
+                label: "Processes to end after restarting DWM",
+                help: "One per line: a program (name.exe), an argument of its command line, or both. \
+                       --type=gpu-process is the part of Chromium programs that can freeze; they start it again.",
+                control: Control::Lines {
+                    lines: helpers::patterns(),
+                    preview: Some(ProgramPreview { title: "Would be ended now", find: helpers::programs }),
+                },
             },
-        }]
+            Setting {
+                key: apps::SETTING,
+                label: "Programs to close and open again after restarting DWM",
+                help: "One per line, if running: for those whose window stays empty. Unsaved work in them is lost.",
+                control: Control::Lines { lines: apps::patterns(), preview: None },
+            },
+        ]
     }
 
     fn save_settings(&mut self, cx: &Cx, values: &Values) -> Result<(), String> {
-        if let Some(patterns) = values.lines(helpers::SETTING) {
-            cx.set_list(helpers::SETTING, patterns);
+        for key in [helpers::SETTING, apps::SETTING] {
+            if let Some(patterns) = values.lines(key) {
+                cx.set_list(key, patterns);
+            }
         }
         Ok(())
     }
@@ -71,7 +82,7 @@ impl Feature for Leaks {
         }
         cx.spawn(move || match id {
             RESTART_EXPLORER => measure(restart_explorer),
-            RESTART_DWM => measure(restart_dwm),
+            RESTART_DWM => measure(|| restart_dwm().and_then(|()| apps::reopen())),
             RESTART_BOTH => measure(restart_both),
             _ => Ok(format!("Restarted the graphics of {} programs", helpers::end())),
         });
@@ -87,7 +98,9 @@ impl Feature for Leaks {
 pub fn restart_both() -> Result<(), String> {
     // DWM first: Explorer then starts with the new one.
     let (dwm, explorer) = (restart_dwm(), restart_explorer());
-    dwm.and(explorer)
+    // Last, as Explorer opens them.
+    let apps = if dwm.is_ok() { apps::reopen() } else { Ok(()) };
+    dwm.and(explorer).and(apps)
 }
 
 fn restart_explorer() -> Result<(), String> {
@@ -96,6 +109,7 @@ fn restart_explorer() -> Result<(), String> {
     Ok(())
 }
 
+/// `apps::reopen` must follow, once Explorer is running.
 fn restart_dwm() -> Result<(), String> {
     dwm::restart()?;
     std::thread::sleep(SETTLE);
